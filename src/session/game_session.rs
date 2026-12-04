@@ -1,6 +1,7 @@
 use bevy::input::common_conditions::*;
 use bevy::prelude::*;
 use bevy::window::*;
+use bevy_hanabi::prelude::*;
 
 use crate::session::states::AppState;
 use crate::homescreen::plugin::HomescreenPlugin;
@@ -18,6 +19,7 @@ impl Plugin for GamePlugin {
                     primary_window: Some(create_game_window()),
                     ..default()
                 }))
+            .add_plugins(HanabiPlugin)
             .init_state::<AppState>()
             .add_plugins(
                 (
