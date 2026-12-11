@@ -116,8 +116,8 @@ fn move_camera_input
 
     let speed: f32 = 0.5f32;
     let smoothing: f32 = 6f32;
-    let forward: Vec3 = transform.forward().with_y(0f32).normalize_or_zero();
-    let right: Vec3 = transform.right().with_y(0f32).normalize_or_zero();
+    let forward: Vec3 = transform.forward().normalize_or_zero();
+    let right: Vec3 = transform.right().normalize_or_zero();
 
     let mut dir: Vec3 = Vec3::ZERO;
 
