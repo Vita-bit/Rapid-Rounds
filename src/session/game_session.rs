@@ -43,6 +43,7 @@ fn create_game_window() -> Window {
         mode: WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
         resizable: true,
         name: Some("Rapid Rounds".to_string()),
+        present_mode: PresentMode::Mailbox, //TODO: make this a setting
         ..default()
     }
 }
