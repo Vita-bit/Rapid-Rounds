@@ -5,6 +5,7 @@ use bevy::picking::hover::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::{Button, Activate, observe};
 use bevy::diagnostic::*;
+use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy_hanabi::prelude::*;
 
 use renet::DefaultChannel;
@@ -79,7 +80,8 @@ impl Plugin for HomescreenPlugin {
                         update_camera_info,
                         send_camera_to_server,
                         animate_portal_effect,
-                        update_fps_counter
+                        update_fps_counter,
+                        rotate_camera_mouse
                     )
                     .run_if(in_state(AppState::Homescreen))
                 );
@@ -464,7 +466,8 @@ fn animate_portal_effect(time: Res<Time>, mut portal: Single<&mut Transform, Wit
         * Quat::from_rotation_z((t * 0.5f32).cos() * 0.4f32);
 }
 
-fn update_fps_counter(
+fn update_fps_counter
+(
     diagnostics: Res<DiagnosticsStore>,
     mut query: Single<&mut Text, With<RRFpsCounter>>
 )
@@ -475,4 +478,32 @@ fn update_fps_counter(
     else {
         query.0 = String::from("FPS loading...");
     }
+}
+
+fn rotate_camera_mouse
+(
+    mouse_buttons: Res<ButtonInput<MouseButton>>,
+    mouse_motion: Res<AccumulatedMouseMotion>,
+    mut transform: Single<&mut Transform, With<RRHomescreenCamera>>
+)
+{
+    if !mouse_buttons.pressed(MouseButton::Right) {
+        return;
+    }
+
+    let delta: Vec2 = mouse_motion.delta;
+    if delta == Vec2::ZERO {
+        return;
+    }
+
+    let sensitivity: f32 = 0.003f32;
+    let pitch_limit: f32 = std::f32::consts::FRAC_PI_2 - 0.01f32;
+
+    let (mut yaw, mut pitch, _roll) = transform.rotation.to_euler(EulerRot::YXZ);
+
+    yaw -= delta.x * sensitivity;
+    pitch -= delta.y * sensitivity;
+    pitch = pitch.clamp(-pitch_limit, pitch_limit);
+
+    transform.rotation = Quat::from_euler(EulerRot::YXZ, yaw, pitch, 0f32);
 }
