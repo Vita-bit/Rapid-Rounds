@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy::picking::hover::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::{Button, Activate, observe};
+use bevy::diagnostic::*;
 use bevy_hanabi::prelude::*;
 
 use renet::DefaultChannel;
@@ -19,7 +20,7 @@ pub struct HomescreenPlugin;
 struct CameraSendTimer(Timer);
 
 #[derive(Component, Default)]
-pub struct HomescreenCamera {
+pub struct RRHomescreenCamera {
     velocity: Vec3,
 }
 
@@ -34,6 +35,9 @@ struct RRCameraPosInfo;
 
 #[derive(Component)]
 struct RRPortalEffect;
+
+#[derive(Component)]
+struct RRFpsCounter;
 
 #[derive(SubStates, Clone, Eq, PartialEq, Hash, Debug, Default)]
 #[source(AppState = AppState::Homescreen)]
@@ -74,7 +78,8 @@ impl Plugin for HomescreenPlugin {
                         move_camera_input,
                         update_camera_info,
                         send_camera_to_server,
-                        animate_portal_effect
+                        animate_portal_effect,
+                        update_fps_counter
                     )
                     .run_if(in_state(AppState::Homescreen))
                 );
@@ -86,7 +91,7 @@ fn setup_homescreen(mut commands: Commands) {
 
     commands.spawn((
         Camera3d::default(),
-        HomescreenCamera::default(),
+        RRHomescreenCamera::default(),
         Transform::from_xyz(15f32, 5f32, 10f32).looking_at(Vec3::ZERO, Vec3::Y),
         DespawnOnExit(AppState::Homescreen),
     ));
@@ -102,7 +107,7 @@ fn move_camera_input
 (
     keys: Res<ButtonInput<KeyCode>>,
     time: Res<Time>,
-    camera: Single<(&mut Transform, &mut HomescreenCamera)>
+    camera: Single<(&mut Transform, &mut RRHomescreenCamera)>
 )
 {
     let (mut transform, mut cam) = camera.into_inner();
@@ -237,10 +242,31 @@ fn setup_homescreen_buttons(mut commands: Commands) {
             ),
             (
                 camera_info_text()
+            ),
+            (
+                fps_counter()
             )
         ],
         DespawnOnExit(AppState::Homescreen),
     ));
+}
+
+fn fps_counter() -> impl Bundle {
+    (
+        Text::new("FPS loading..."),
+        RRFpsCounter,
+        TextFont {
+            font_size: FontSize::Px(15f32),
+            ..default()
+        },
+        TextColor(Color::BLACK),
+        Node {
+            position_type: PositionType::Absolute,
+            bottom : px(5),
+            right : px(5),
+            ..default()
+        }
+    )
 }
 
 fn update_startgame_button_appearance(
@@ -334,7 +360,7 @@ fn update_settings_button_appearance(
 fn update_camera_info
 (
     mut info: Single<&mut Text, With<RRCameraPosInfo>>,
-    camera: Single<&Transform, With<HomescreenCamera>>
+    camera: Single<&Transform, With<RRHomescreenCamera>>
 )
 {
     let pos: Vec3 = camera.translation;
@@ -363,7 +389,7 @@ fn test_3d
     ));
 }
 
-fn send_camera_to_server(mut to_server: MessageWriter<SendToServer>, cam_pos: Single<&Transform, With<HomescreenCamera>>, time: Res<Time>, mut timer: ResMut<CameraSendTimer>) {
+fn send_camera_to_server(mut to_server: MessageWriter<SendToServer>, cam_pos: Single<&Transform, With<RRHomescreenCamera>>, time: Res<Time>, mut timer: ResMut<CameraSendTimer>) {
     if !timer.0.tick(time.delta()).just_finished() {
         return;
     }
@@ -392,7 +418,10 @@ fn create_portal_effect() -> EffectAsset {
         radius: writer.lit(2f32).expr(),
         dimension: ShapeDimension::Surface,
     };
-    let init_age = SetAttributeModifier::new(Attribute::AGE, writer.lit(0f32).expr());
+    let init_age = SetAttributeModifier::new(
+        Attribute::AGE,
+        writer.lit(0f32).expr(),
+    );
     let init_lifetime = SetAttributeModifier::new(
         Attribute::LIFETIME,
         writer.lit(0.6f32).uniform(writer.lit(1.3f32)).expr(),
@@ -433,4 +462,17 @@ fn animate_portal_effect(time: Res<Time>, mut portal: Single<&mut Transform, Wit
     let t: f32 = time.elapsed_secs();
     portal.rotation = Quat::from_rotation_x((t * 0.7f32).sin() * 0.4f32)
         * Quat::from_rotation_z((t * 0.5f32).cos() * 0.4f32);
+}
+
+fn update_fps_counter(
+    diagnostics: Res<DiagnosticsStore>,
+    mut query: Single<&mut Text, With<RRFpsCounter>>
+)
+{
+    if let Some(value) = diagnostics.get(&FrameTimeDiagnosticsPlugin::FPS).and_then(|fps| fps.smoothed()) {
+        query.0 = format!("{value:>4.0} FPS");
+    }
+    else {
+        query.0 = String::from("FPS loading...");
+    }
 }

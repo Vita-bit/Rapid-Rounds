@@ -1,6 +1,7 @@
 use bevy::input::common_conditions::*;
 use bevy::prelude::*;
 use bevy::window::*;
+use bevy::diagnostic::FrameTimeDiagnosticsPlugin;
 use bevy_hanabi::prelude::*;
 
 use crate::session::states::AppState;
@@ -19,7 +20,11 @@ impl Plugin for GamePlugin {
                     primary_window: Some(create_game_window()),
                     ..default()
                 }))
-            .add_plugins(HanabiPlugin)
+            .add_plugins(
+                (
+                    HanabiPlugin,
+                    FrameTimeDiagnosticsPlugin::default()
+                ))
             .init_state::<AppState>()
             .add_plugins(
                 (
